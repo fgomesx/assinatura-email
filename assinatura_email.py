@@ -1,21 +1,33 @@
+import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 import os
+import webbrowser
+
+APP_GITHUB = "https://github.com/fgomesx/assinatura-email"
+
+def resource_path(relative_path):
+    """ Retorna o caminho correto para recursos, mesmo no .exe """
+    try:
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.abspath(".")
+
+    return os.path.join(base_path, relative_path)
 
 # ===== CONFIGURAÇÕES =====
 CANVAS_WIDTH = 600  # Dimensão (largura)
 CANVAS_HEIGHT = 180 # Dimensão (Altura)
 TEXT_COLOR = (255, 255, 255)    # Cor da fonte
-LINE_COLOR = (128, 128, 128)
-FONT_PATH = "fonts/OpenSans-Regular.ttf"  # Fonte local
-FONT_BOLD = "fonts/OpenSans-Bold.ttf"   # Fonte negrito local
-ICON_EMAIL = "icons/email.png"  # Ícones da assinatura
-ICON_PHONE = "icons/phone.png"
-ICON_ADDRESS = "icons/address.png"
+LINE_COLOR = (169, 169, 169)    # Cor linha divisória
+FONT_PATH = resource_path("fonts/OpenSans-Regular.ttf")  # Fonte local
+FONT_BOLD = resource_path("fonts/OpenSans-Bold.ttf")   # Fonte negrito local
+ICON_EMAIL = resource_path("icons/email.png")  # Ícones da assinatura
+ICON_PHONE = resource_path("icons/phone.png")
+ICON_ADDRESS = resource_path("icons/address.png")
 
 preview_image = None  # referência global para o preview
-
 
 def montar_imagem():
     """Monta a imagem da assinatura e retorna um objeto PIL.Image"""
@@ -86,7 +98,6 @@ def montar_imagem():
 
     return base
 
-
 def atualizar_preview(*args):
     global preview_image
     img = montar_imagem()
@@ -94,7 +105,6 @@ def atualizar_preview(*args):
         img_preview = img.resize((500, 150))
         preview_image = ImageTk.PhotoImage(img_preview)
         label_preview.config(image=preview_image, text="")
-
 
 def gerar_assinatura():
     img = montar_imagem()
@@ -105,8 +115,7 @@ def gerar_assinatura():
     caminho = filedialog.asksaveasfilename(defaultextension=".png", filetypes=[("PNG", "*.png")])
     if caminho:
         img.save(caminho)
-        messagebox.showinfo("Concluído!", "Assinatura gerada com sucesso!")
-
+        messagebox.showinfo("Concluído", "Assinatura gerada com sucesso!")
 
 def selecionar_imagem():
     img = filedialog.askopenfilename(filetypes=[("Imagens", "*.png *.jpg *.jpeg")])
@@ -122,10 +131,70 @@ def selecionar_logo():
         caminho_logo.set(logo)
         atualizar_preview()
 
+# Créditos
+def abrir_creditos():
+    janela = tk.Toplevel(root)
+    janela.title("Sobre")
+    janela.resizable(False, False)
+    janela.geometry("320x240")
+    janela.transient(root)
+    janela.grab_set()
+
+    # Ícone da janela
+    try:
+        janela.iconbitmap(resource_path("icons/app_icon.ico"))
+    except:
+        pass
+
+    frame = tk.Frame(janela, padx=20, pady=20)
+    frame.pack(expand=True, fill="both")
+
+    tk.Label(
+        frame,
+        text="Gerador de Assinatura de E-mail",
+        font=("Arial", 12, "bold")
+    ).pack(pady=(0, 8))
+
+    tk.Label(
+        frame,
+        text="Versão 1.0\n"
+             "Licença: MIT License",
+        justify="center"
+    ).pack(pady=5)
+
+    # Link GitHub
+    def abrir_github(event):
+        webbrowser.open(APP_GITHUB)
+
+    link = tk.Label(
+        frame,
+        text="🔗 GitHub do projeto",
+        fg="blue",
+        cursor="hand2",
+        font=("Arial", 10, "underline")
+    )
+    link.pack(pady=5)
+    link.bind("<Button-1>", abrir_github)
+
+    tk.Label(
+        frame,
+        text="© 2025 FGOMESX",
+        font=("Arial", 8),
+        fg="gray"
+    ).pack(pady=(12, 0))
+
+    tk.Button(
+        frame,
+        text="OK",
+        width=12,
+        command=janela.destroy
+    ).pack(pady=12)
+
 # ===== INTERFACE =====
 root = tk.Tk()
 root.title("Gerador de Assinatura de E-mail")
-root.geometry("560x540")
+root.iconbitmap(resource_path("icons/app_icon.ico"))
+root.geometry("560x560")
 root.resizable(False, False)
 
 main_frame = tk.Frame(root, padx=20, pady=20)
@@ -150,7 +219,7 @@ entry_nome, entry_cargo, entry_email, entry_contato, entry_endereco = entries
 # Fundo
 tk.Label(form_frame, text="Imagem de fundo (600x180)").grid(row=5, column=0, sticky="w", pady=6)
 
-# Logo (opcional)
+# Logo
 tk.Label(form_frame, text="Logo da empresa (opcional)").grid(row=6, column=0, sticky="w", pady=6)
 
 caminho_imagem = tk.StringVar()
@@ -166,14 +235,34 @@ tk.Button(
     command=lambda: selecionar_logo()
 ).grid(row=6, column=1, sticky="e")
 
-# Botão gerar
-tk.Button(main_frame, text="Salvar", width=30, command=gerar_assinatura).pack(pady=20)
-
 # ===== PREVIEW =====
-preview_frame = tk.Frame(main_frame, padx=10, pady=10, relief="groove", borderwidth=2)
+preview_frame = tk.Frame(main_frame, padx=10, pady=6, relief="groove", borderwidth=2)
 preview_frame.pack(fill="both", expand=True)
 
-tk.Label(preview_frame, text="Pré-visualização", font=("Arial", 12, "bold")).pack(pady=8)
+# ===== BOTÕES =====
+buttons_frame = tk.Frame(main_frame)
+buttons_frame.pack(fill="x", pady=15)
+
+buttons_frame.columnconfigure(0, weight=1)
+buttons_frame.columnconfigure(1, weight=1)
+
+# Botão créditos (canto esquerdo)
+tk.Button(
+    buttons_frame,
+    text="Sobre / Créditos",
+    width=22,
+    command=abrir_creditos
+).grid(row=0, column=0, sticky="w")
+
+# Botão salvar (canto direito)
+tk.Button(
+    buttons_frame,
+    text="Salvar Assinatura",
+    width=22,
+    command=gerar_assinatura
+).grid(row=0, column=1, sticky="e")
+
+tk.Label(preview_frame, text="Pré-visualização", font=("Arial", 12, "bold")).pack(pady=3)
 label_preview = tk.Label(preview_frame, text="Preencha os campos para visualizar", fg="gray")
 label_preview.pack(expand=True)
 
